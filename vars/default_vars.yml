@@ -280,6 +280,9 @@ mariadb_log_dir: /var/log/mysql    # moved from roles/matomo, used by roles/mysq
 # https://github.com/iiab/iiab/blob/master/roles/proot_services/files/pdsm/usr_local_pdsm/services-available/mariadb
 # 2026-10-28 CONTEXT: for now proot (for Android) is Debian 13 w/o systemd,
 # so pdsm (URL just above) puts the MariaDB socket in legacy dir /run/mysqld
+# 2026-12-02: Fallback only!  roles/mysql/tasks/socket-path.yml asks MariaDB
+# itself ('mariadbd --verbose --help') for the socket path it resolved, as this
+# moved from /run/mysqld to /run/mariadbd (Ubuntu 26.10+, Debian 14+).
 mariadb_socket: "{{ '/run/mysqld/mysqld.sock' if is_proot else '/run/mariadbd/mysqld.sock' }}"
 
 # 2020-09-24: NGINX is MANDATORY but still evolving - please see:

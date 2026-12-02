@@ -1,0 +1,22 @@
+# MariaDB's socket path moves between OS releases: /run/mysqld through Debian 13
+# & Ubuntu 26.04, /run/mariadbd on Debian 14 & Ubuntu 26.10+ -- while PHP's own
+# compiled-in default (mysqli.default_socket) lags behind.  So ask the installed
+# package instead of matching OS names: '--verbose --help' prints the value that
+# the option files (e.g. /etc/mysql/mariadb.conf.d/50-server.cnf) resolved to,
+# like:
+#     socket	/run/mariadbd/mysqld.sock
+#
+# Falls back to the 'mariadb_socket' var in vars/default_vars.yml, e.g. when
+# MariaDB is not installed yet.
+
+- name: Ask MariaDB which socket path it will use
+  shell: |
+    mariadbd --verbose --help 2>/dev/null | awk '$1 == "socket" { print $2; exit }'
+  register: mariadb_socket_cli
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Store MariaDB's socket path -- for .my.cnf, odbc.ini and PHP's *default_socket
+  set_fact:
+    mariadb_socket: "{{ mariadb_socket_cli.stdout | trim or mariadb_socket }}"
