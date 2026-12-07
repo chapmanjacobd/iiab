@@ -17,9 +17,21 @@
 calibreweb_repo_url: https://github.com/iiab/calibre-web    # Or use upstream: https://github.com/janeczku/calibre-web
 calibreweb_version: master    # WAS: master, 0.6.4, 0.6.5, 0.6.6, 0.6.7, 0.6.8, 0.6.9
 
+# 2026-12-07: The git checkout and the Python virtual environment live in
+# separate directories.  Python 3.13+ writes its own .gitignore into a venv,
+# so keeping both in one directory corrupted the checkout, broke 'git pull',
+# and made 'iiab-update' refuse to run.
+calibreweb_src_path: /opt/calibre-web/app
+calibreweb_venv_path: /opt/calibre-web/venv
+calibreweb_exec_path: "{{ calibreweb_src_path }}/cps.py"
+
+# Pre-split installs kept the checkout and venv together here.  The role moves
+# such a checkout to calibreweb_src_path and discards its old venv files.
+calibreweb_legacy_path: /usr/local/calibre-web-py3
+
+# Wipe only the virtual environment (dependencies are reinstalled).  The git
+# checkout, including any local commits, is kept.
 calibreweb_venv_wipe: False    # 2023-12-04: NEW default TDD (Test-Driven Dev!)
-calibreweb_venv_path: /usr/local/calibre-web-py3
-calibreweb_exec_path: "{{ calibreweb_venv_path }}/cps.py"
 
 # Config files (in reality just app.db) put in:
 calibreweb_config: "{{ calibreweb_home }}/config"

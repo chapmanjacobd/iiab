@@ -178,8 +178,13 @@ use the older/manual approach, you would need to run, as root::
 
 Or, if there's a need to try updating Calibre-Web's code alone::
 
-  cd /usr/local/calibre-web-py3
+  cd /opt/calibre-web/app
   git pull
+
+Calibre-Web's git checkout lives in ``/opt/calibre-web/app`` and its Python
+virtual environment in ``/opt/calibre-web/venv``.  (Before December 2026 both
+shared ``/usr/local/calibre-web-py3``.  On such an install, run
+``./runrole --reinstall calibre-web`` once to move it to the separate layout.)
 
 Finally, this much older way is *no longer recommended*::
 
