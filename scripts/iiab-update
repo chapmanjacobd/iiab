@@ -54,6 +54,8 @@
     fi
 
     if grep -q 'calibreweb_installed: True' /etc/iiab/iiab_state.yml; then
+        calibreweb_src=/opt/calibre-web/app
+        calibreweb_venv=/opt/calibre-web/venv
         if [[ $1 == "-f" || $1 == "--fast" ]]; then
             echo -e "\e[4mChecking if an older version of 'library' (formerly 'xklb') exists...\e[0m"
             if pipx list | grep -q 'xklb'; then
@@ -67,24 +69,40 @@
             echo -e "\n\e[4mNow running: yt-dlp --version\e[0m\n"
             yt-dlp --version
             echo -e '\n\e[4mNeed better YouTube scraping? Run this for the latest yt-dlp "nightly" release:\e[0m\n\n\e[1mpipx inject --pip-args="--upgrade --pre" -f library yt-dlp[default]\e[0m\n'
-            # NEED BETTER/EXPERIMENTAL YouTube SCRAPING?  UNCOMMENT THE NEXT LINE:
+            # Need better YouTube scraping? Run this for the latest yt-dlp "nightly" release:
             # pipx inject --pip-args="--upgrade --pre" -f library yt-dlp[default]
             #
             # https://github.com/yt-dlp/yt-dlp-nightly-builds/releases
             # https://pypi.org/project/yt-dlp/#history
-            cd /usr/local/calibre-web-py3
-            if [[ $(git branch --show-current) != "master" || $(git status --porcelain --untracked-files=no) != "" ]]; then    # Permit venv detritus, e.g. untracked files like these 5: bin/ include/ lib/ lib64 pyvenv.cfg
-                echo -e "\n\e[41;1mIn /usr/local/calibre-web-py3, (1) 'git branch' MUST show current branch 'master' and (2) 'git status' must show NO MODIFIED FILES.\e[0m\n\n"
-                exit 1
+            #
+            # 2026-12-07: The git checkout and venv live in separate directories.
+            # An install that still has both (in /usr/local/calibre-web-py3) is
+            # migrated by ./runrole --reinstall calibre-web.
+            if [[ ! -d $calibreweb_src || ! -x $calibreweb_venv/bin/pip ]]; then
+                cd /opt/iiab/iiab
+                echo -e "\n\e[4mNow running: ./runrole --reinstall calibre-web    # migrate to a separate checkout and venv\e[0m\n"
+                ./runrole --reinstall calibre-web
+            else
+                cd "$calibreweb_src"
+                # Python 3.13+ 'python3 -m venv' used to write its own .gitignore
+                # into the checkout. Put the tracked file back so the pull and
+                # the status check below work on a not-yet-migrated install.
+                if ! git diff --quiet -- .gitignore; then
+                    git checkout -- .gitignore
+                fi
+                if [[ $(git branch --show-current) != "master" || $(git status --porcelain --untracked-files=no) != "" ]]; then
+                    echo -e "\n\e[41;1mIn $calibreweb_src, (1) 'git branch' MUST show current branch 'master' and (2) 'git status' must show NO MODIFIED FILES.\e[0m\n\n"
+                    exit 1
+                fi
+                echo -e "\e[4mNow running: systemctl stop calibre-web\e[0m\n"
+                systemctl stop calibre-web
+                echo -e "\e[4mNow running: git pull https://github.com/iiab/calibre-web --no-rebase --no-edit\e[0m\n"
+                git pull https://github.com/iiab/calibre-web --no-rebase --no-edit
+                echo -e "\n\e[4mNow running: $calibreweb_venv/bin/pip install -r requirements.txt --prefer-binary --retries 10 --timeout 60\e[0m\n"
+                "$calibreweb_venv/bin/pip" install -r requirements.txt --prefer-binary --retries 10 --timeout 60 > /dev/null
+                echo -e "\e[4mNow running: systemctl restart calibre-web\e[0m\n"
+                systemctl restart calibre-web
             fi
-            echo -e "\e[4mNow running: systemctl stop calibre-web\e[0m\n"
-            systemctl stop calibre-web
-            echo -e "\e[4mNow running: git pull https://github.com/iiab/calibre-web --no-rebase --no-edit\e[0m\n"
-            git pull https://github.com/iiab/calibre-web --no-rebase --no-edit
-            echo -e "\n\e[4mNow running: bin/pip install -r requirements.txt --prefer-binary --retries 10 --timeout 60\e[0m\n"
-            bin/pip install -r requirements.txt --prefer-binary --retries 10 --timeout 60 > /dev/null
-            echo -e "\e[4mNow running: systemctl restart calibre-web\e[0m\n"
-            systemctl restart calibre-web
         else
             cd /opt/iiab/iiab
             echo -e "\n\e[4mNow running: ./runrole --reinstall calibre-web\e[0m\n"
