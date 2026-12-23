@@ -202,6 +202,28 @@
     backup: yes
   when: not appdb.stat.exists
 
+# A library intentionally kept at the default path takes precedence over the
+# configured home when deciding whether to repair the shipped app.db value.
+- name: Does /library/calibre-web/metadata.db exist? (a library kept there on purpose is left alone)
+  stat:
+    path: /library/calibre-web/metadata.db
+  register: default_metadatadb
+
+# The shipped app.db says config_calibre_dir=/library/calibre-web. Point it at
+# calibreweb_home so Calibre-Web serves books from the configured location.
+# This also repairs an app.db from an older or interrupted install.
+- name: Set config_calibre_dir in {{ calibreweb_settings_database }} to {{ calibreweb_home }}, if it still has the shipped value
+  command:
+    argv:
+      - python3
+      - -c
+      - "import sqlite3, sys; c = sqlite3.connect(sys.argv[1]); print(c.execute('UPDATE settings SET config_calibre_dir = ? WHERE config_calibre_dir = ?', (sys.argv[2], '/library/calibre-web')).rowcount); c.commit()"
+      - "{{ calibreweb_config }}/{{ calibreweb_settings_database }}"
+      - "{{ calibreweb_home }}"
+  register: calibreweb_dir_set
+  changed_when: calibreweb_dir_set.stdout == "1"
+  when: calibreweb_home != '/library/calibre-web' and not default_metadatadb.stat.exists
+
 
 # RECORD Calibre-Web AS INSTALLED
 
