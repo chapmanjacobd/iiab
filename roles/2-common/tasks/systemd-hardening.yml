@@ -5,7 +5,6 @@
         iiab_systemd_hardened_units
         | default([
             'azuracast.service',
-            'calibre-web.service',
             'calibre-serve.service',
             'forgejo.service',
             'gitea.service',
