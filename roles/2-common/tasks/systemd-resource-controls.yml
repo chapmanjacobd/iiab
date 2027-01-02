@@ -1,0 +1,69 @@
+- when: not is_proot
+  vars:
+    iiab_systemd_resource_service_units: >-
+      {{
+        iiab_systemd_resource_units
+        | default([
+            'azuracast.service',
+            'calibre-web.service',
+            'calibre-serve.service',
+            'captiveportal-gunicorn.service',
+            'forgejo.service',
+            'gitea.service',
+            'internetarchive.service',
+            'jupyterhub.service',
+            'kiwix-serve.service',
+            'kolibri.service',
+            'mongodb.service',
+            'nominatim.service',
+            'postgresql-iiab.service',
+            'sugarizer.service'
+          ])
+      }}
+    iiab_systemd_background_service_units: >-
+      {{
+        iiab_systemd_background_units
+        | default([
+            'iiab-check-firmware.service',
+            'iiab-gen-iptables.service',
+            'iiab-radio-healthcheck.service',
+            'iiab-startup.service'
+          ])
+      }}
+  block:
+    - name: Create resource-control drop-in directories for IIAB application services
+      file:
+        path: "/etc/systemd/system/{{ item }}.d"
+        state: directory
+        mode: "0755"
+      loop: "{{ iiab_systemd_resource_service_units }}"
+
+    - name: Install resource accounting and limits for IIAB application services
+      template:
+        src: iiab-service-resource-controls.conf.j2
+        dest: "/etc/systemd/system/{{ item }}.d/10-iiab-resource-controls.conf"
+        mode: "0644"
+      loop: "{{ iiab_systemd_resource_service_units }}"
+      register: iiab_systemd_resource_dropins
+
+    - name: Create resource-control drop-in directories for IIAB background services
+      file:
+        path: "/etc/systemd/system/{{ item }}.d"
+        state: directory
+        mode: "0755"
+      loop: "{{ iiab_systemd_background_service_units }}"
+
+    - name: Install stricter resource controls for IIAB background services
+      template:
+        src: iiab-background-resource-controls.conf.j2
+        dest: "/etc/systemd/system/{{ item }}.d/10-iiab-resource-controls.conf"
+        mode: "0644"
+      loop: "{{ iiab_systemd_background_service_units }}"
+      register: iiab_systemd_background_dropins
+
+    - name: Reload systemd after installing resource-control drop-ins
+      systemd:
+        daemon_reload: yes
+      when: >-
+        iiab_systemd_resource_dropins is changed or
+        iiab_systemd_background_dropins is changed

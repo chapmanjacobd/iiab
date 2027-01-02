@@ -1,0 +1,9 @@
+[Service]
+MemoryAccounting=yes
+IOAccounting=yes
+TasksAccounting=yes
+CPUWeight={{ iiab_systemd_background_cpu_weight | default(20) }}
+IOWeight={{ iiab_systemd_background_io_weight | default(20) }}
+MemoryHigh={{ iiab_systemd_background_memory_high | default('512M') }}
+MemoryMax={{ iiab_systemd_background_memory_max | default('768M') }}
+TasksMax={{ iiab_systemd_background_tasks_max | default(128) }}

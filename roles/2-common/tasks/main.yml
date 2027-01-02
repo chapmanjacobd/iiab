@@ -18,6 +18,8 @@
     #- { name: 'kernel.shmmax', value: '268435456' }    # OS values differ, Ok?
   when: not is_proot
 
+- include_tasks: systemd-resource-controls.yml
+
 - include_tasks: iiab-startup.yml
 
 

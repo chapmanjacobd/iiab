@@ -1,0 +1,7 @@
+[Service]
+MemoryAccounting=yes
+IOAccounting=yes
+TasksAccounting=yes
+MemoryHigh={{ iiab_systemd_memory_high | default('90%') }}
+MemoryMax={{ iiab_systemd_memory_max | default('95%') }}
+TasksMax={{ iiab_systemd_tasks_max | default(512) }}
