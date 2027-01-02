@@ -1,12 +1,15 @@
 [Unit]
 Description=Internet Archive Universal Library service
+Wants=network-online.target
 After=network-online.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
 
 [Service]
 Type=simple
 WorkingDirectory={{ internetarchive_dir }}/dweb-mirror
 ExecStart=/usr/bin/node ./internetarchive -sc
-Restart=always
+Restart=on-failure
 RestartSec=10
 StandardOutput=syslog
 StandardError=syslog

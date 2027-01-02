@@ -1,7 +1,10 @@
 [Unit]
 Description=Gitea (Git with a cup of tea)
 After=syslog.target
-After=network.target
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
 
 [Service]
 # Modify these two values and uncomment them if you have
@@ -16,7 +19,7 @@ User={{gitea_user}}
 Group={{gitea_user}}
 WorkingDirectory={{gitea_run_directory}}
 ExecStart={{gitea_install_path}} web -c /etc/gitea/app.ini
-Restart=always
+Restart=on-failure
 Environment=USER={{gitea_user}} HOME={{gitea_home}} GITEA_WORK_DIR={{gitea_run_directory}}
 # If you want to bind Gitea to a port below 1024 uncomment
 # the two values below

@@ -1,28 +1,24 @@
-- name: Does /usr/libexec/iiab-startup.sh exist?
-  stat:
-    path: /usr/libexec/iiab-startup.sh
-  register: startup_script
-
-- name: If not, install /usr/libexec/iiab-startup.sh from template
+- name: Install /usr/libexec/iiab-startup.sh from template
   template:
     src: iiab-startup.sh.j2
     dest: /usr/libexec/iiab-startup.sh
     mode: "0755"
-  when: not startup_script.stat.exists
+  register: startup_script_template
 
 - name: Install {{ systemd_location }}/iiab-startup.service from template
   template:
     src: iiab-startup.service
     dest: "{{ systemd_location }}"
-  when: not startup_script.stat.exists
+  register: startup_unit_template
 
-- name: Enable & restart systemd service (iiab-startup) after daemon-reload
-  # shell: systemctl daemon-reload
-  # shell: systemctl restart iiab-startup.service
-  # shell: systemctl enable iiab-startup.service
+- name: Enable iiab-startup and apply changed templates
   systemd:
     name: iiab-startup
-    daemon_reload: yes
+    daemon_reload: "{{ startup_unit_template.changed }}"
     enabled: yes
-    state: restarted
-  when: not startup_script.stat.exists
+    state: >-
+      {{
+        'restarted'
+        if startup_script_template.changed or startup_unit_template.changed
+        else 'started'
+      }}
