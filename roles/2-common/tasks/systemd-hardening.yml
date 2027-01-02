@@ -1,4 +1,25 @@
-- block:
+- when: not is_proot
+  vars:
+    iiab_systemd_hardened_service_units: >-
+      {{
+        iiab_systemd_hardened_units
+        | default([
+            'azuracast.service',
+            'calibre-web.service',
+            'calibre-serve.service',
+            'forgejo.service',
+            'gitea.service',
+            'internetarchive.service',
+            'jupyterhub.service',
+            'kiwix-serve.service',
+            'kolibri.service',
+            'mongodb.service',
+            'nominatim.service',
+            'postgresql-iiab.service',
+            'sugarizer.service'
+          ])
+      }}
+  block:
     - name: Create hardening drop-in directories for IIAB application services
       file:
         path: "/etc/systemd/system/{{ item }}.d"
@@ -18,25 +39,3 @@
       systemd:
         daemon_reload: yes
       when: iiab_systemd_hardening_dropins is changed
-  when: not is_proot
-  vars:
-    iiab_systemd_hardened_service_units: >-
-      {{
-        iiab_systemd_hardened_units
-        | default([
-            'azuracast.service',
-            'calibre-web.service',
-            'calibre-serve.service',
-            'captiveportal-gunicorn.service',
-            'forgejo.service',
-            'gitea.service',
-            'internetarchive.service',
-            'jupyterhub.service',
-            'kiwix-serve.service',
-            'kolibri.service',
-            'mongodb.service',
-            'nominatim.service',
-            'postgresql-iiab.service',
-            'sugarizer.service'
-          ])
-      }}
